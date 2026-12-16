@@ -31,7 +31,8 @@ sequence that regenerates every number and figure in the report.
   engine's own notebooks live in `sandbox/prod_experiments/`, kept local and
   gitignored; the production package reproduces every published number)
 - Figures: `observations/` by topic; result tables/CSVs: `results/`
-- Report: `latex/tsla_tsll_hedging_report.tex` and its figures in
+- Report: [`latex/tsla_tsll_hedging_report.pdf`](../latex/tsla_tsll_hedging_report.pdf),
+  built from `latex/tsla_tsll_hedging_report.tex` and its figures in
   `latex/figures/` (complete, self-contained: literature review, all four
   strategies, and the engine). An earlier main report is maintained on
   Overleaf and on the `report-az-decomposition` branch.

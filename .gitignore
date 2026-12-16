@@ -4,12 +4,13 @@ __pycache__/
 *.pyc
 .DS_Store
 .claude/
-# LaTeX build artifacts (report source and figures are tracked)
+# LaTeX build artifacts (report source, figures and compiled PDF are tracked)
 latex/*.aux
 latex/*.log
 latex/*.out
 latex/*.bbl
 latex/*.blg
 latex/*.pdf
+!latex/tsla_tsll_hedging_report.pdf
 .ipynb_checkpoints/
 scripts/utils/sandbox/prod_experiments/

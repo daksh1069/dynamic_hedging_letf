@@ -4,7 +4,8 @@ This repository holds the data-acquisition pipeline, source data, and strategy r
 for the **TSLA / TSLL** workstream of a larger team project on hedging leveraged ETF
 (LETF) positions. The final deliverable is a guaranteed-floor convexity protection
 engine whose maximum drawdown is capped by a closed-form bound; see
-[Section 8](#8-guaranteed-floor-engine-final-result).
+[Section 8](#8-guaranteed-floor-engine-final-result). The full write-up is the report
+[latex/tsla_tsll_hedging_report.pdf](latex/tsla_tsll_hedging_report.pdf).
 
 ## 1. Project Context
 
@@ -105,9 +106,10 @@ dynamic_hedging_project/
 |   +-- strategies/{cba, final, sandbox, ...}
 |
 |-- results/                        # -- backtest output CSVs --
-+-- latex/                          # -- project report (build artifacts gitignored) --
-    |-- tsla_tsll_hedging_report.tex   # complete self-contained report (lit review,
-    |                                  #   all four strategies, the engine, results)
++-- latex/                          # -- project report (LaTeX build files gitignored) --
+    |-- tsla_tsll_hedging_report.pdf   # compiled report
+    |-- tsla_tsll_hedging_report.tex   # its source: complete self-contained report (lit
+    |                                  #   review, all four strategies, the engine, results)
     +-- figures/                       # report figures, written by the scripts above
 ```
 
@@ -245,8 +247,8 @@ The research notebooks (archived locally in `scripts/utils/sandbox/prod_experime
 develop, in sequence, a portfolio hedging engine whose maximum drawdown is capped by a
 closed-form bound rather than an observed backtest number. The consolidated version is
 `final_guaranteed_floor_project.ipynb`; the production package
-`scripts/strategies/floor_engine/` reproduces it, and the full write-up is
-`latex/tsla_tsll_hedging_report.tex`.
+`scripts/strategies/floor_engine/` reproduces it, and the full write-up is the
+[report PDF](latex/tsla_tsll_hedging_report.pdf) (source `latex/tsla_tsll_hedging_report.tex`).
 
 **Construction.** Each tranche shorts TSLL, buys a long ATM TSLL call, and optionally
 sells an OTM TSLL put (a collar). The per-share worst-case loss (the reservation) is an

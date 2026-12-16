@@ -2,8 +2,8 @@
 
 The final deliverable: a multi-tranche portfolio version of convexity
 protection whose maximum drawdown is capped by a closed-form, model-free
-bound, with an optional put-financed collar. Full derivations in
-`latex/tsla_tsll_hedging_report.tex`; production code in
+bound, with an optional put-financed collar. Full derivations in the
+[report](../../latex/tsla_tsll_hedging_report.pdf); production code in
 `scripts/strategies/floor_engine/`.
 
 ## Notation
@@ -107,4 +107,5 @@ column is one 3.8-year history.
   `published.py`, is not reproduced)
 - Research record: `scripts/utils/sandbox/prod_experiments/final_guaranteed_floor_project.ipynb` and
   the sandbox notebooks alongside it
-- Write-up: `latex/tsla_tsll_hedging_report.tex`
+- Write-up: [`latex/tsla_tsll_hedging_report.pdf`](../../latex/tsla_tsll_hedging_report.pdf)
+  (source `latex/tsla_tsll_hedging_report.tex`)

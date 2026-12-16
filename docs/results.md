@@ -33,7 +33,7 @@ rounding and aborts on any mismatch.
 Research record for the same numbers: the notebook archive in
 `scripts/utils/sandbox/prod_experiments/` (kept local, gitignored; the
 production package is the tracked source of record). Report:
-`latex/tsla_tsll_hedging_report.tex`.
+[`latex/tsla_tsll_hedging_report.pdf`](../latex/tsla_tsll_hedging_report.pdf).
 
 ## Earlier strategies (historical record; scripts frozen)
 
@@ -68,6 +68,10 @@ cd latex && pdflatex tsla_tsll_hedging_report.tex && pdflatex tsla_tsll_hedging_
 Verified December 2026: on a clean `main`, every script above regenerates its
 committed CSVs and figures byte for byte, and all six report figures match
 `latex/figures/` exactly.
+
+The compiled PDF is tracked so the report reads on GitHub. pdflatex stamps each
+build with its date, so a rebuild always changes the PDF's bytes even when the
+content is the same: commit it when the source or a figure changes.
 
 ## Reading the numbers
 
