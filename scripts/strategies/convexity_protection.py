@@ -1,35 +1,55 @@
 """
-Strategy 3 -- Convexity Protection: short $1 TSLL + long TSLA call(s).
+Strategy 3 -- Convexity Protection: short $1 TSLL + delta-neutral long TSLA
+call(s).
 
-The long call's hard payoff cap removes the need for daily delta rebalancing
-(unlike Strategy 2): a TSLA rally that would blow up a naked short TSLL is
-capped by the call's payoff, while in calm/down markets TSLL's decay is still
-captured almost in full (we only spend `HEDGE_PCT` of notional on premium).
+The short TSLL leg is held from inception and never reset. Its rally risk is
+hedged with TSLA calls sized at each roll so that their dollar delta offsets
+the short's 2x dollar delta. The hedge is resized only at rolls, not daily
+(unlike Strategy 2), and the calls' convexity keeps paying as a TSLA rally
+accelerates. The price is premium: delta-neutral size buys far more calls
+than a small fixed spend would, and their time decay offsets part of the
+TSLL decay the short collects. "Total Hedge Cost $" in the output is the
+premium paid over all rolls per $1 of TSLL notional.
 
 Mechanics:
   - TSLL leg: buy & hold short $1 notional from inception (Strategy 1's
     primary baseline, equity = 2 - cumprod(1+r_TSLL)) -- fixed, never reset.
-    This is the point of the call hedge: it removes the *need* for the
-    rebalancing-friction-inducing resets that wrecked Strategy 1's
-    "Rebalanced Monthly" sensitivity (CAGR -67%, max DD -99.8%).
-  - Call leg: at each monthly roll date, spend HEDGE_PCT of the (fixed) $1
-    notional on a fresh TSLA call (or call spread) with DTE closest to
-    TARGET_DTE in the requested moneyness bucket(s)
-    (scripts/backtest/options_selection.py):
-    n_contracts = HEDGE_PCT * 1.0 / (net_premium * 100).
-  - Between rolls, the option leg is marked to market daily using px_last
-    (or intrinsic value if the contract has expired before the next roll);
-    its cumulative P&L is added on top of the TSLL buy & hold equity.
+    Holding it unreset avoids the rebalancing friction that wrecked
+    Strategy 1's "Rebalanced Monthly" sensitivity (CAGR -67%, max DD -99.8%).
+  - Roll: on the first day, and whenever the long leg's DTE drops below
+    ROLL_DTE (14), close the open leg(s) at that day's mark and buy the
+    contract in each moneyness bucket with DTE closest to TARGET_DTE (180),
+    capped at MAX_DTE (180). Selection (scripts/backtest/options_selection.py)
+    requires a positive px_last and px_volume > 0 on the roll date.
+  - Sizing (delta-neutral):
+        n_contracts = TSLL_LEVER * cum_tsll / (delta * 100 * S)
+    where cum_tsll is TSLL's growth since inception, S is TSLA's close and
+    delta is the Black-Scholes call delta at R_RF (5%) and TSLA's
+    VOL_WINDOW-day (21) realized vol, annualized. The hedge grows as TSLL
+    appreciates. A spread is sized by its long leg's delta, and both legs
+    carry the same n_contracts.
+  - Mark: each leg is marked daily at px_last, carrying the last known price
+    on days with no quote, and at intrinsic value once past expiry. The
+    option legs' cumulative mark-to-market P&L is added to the TSLL equity.
+  - If no contract qualifies (or a spread's net premium is not positive),
+    the position runs unhedged and selection is retried the next day; those
+    days are counted as "Unhedged Days".
+  - No transaction costs, bid-ask spreads or borrow fees are charged.
 
-Variants:
-  - ATM       : long 1 ATM call            (moneyness 0.95-1.05)
-  - 10% OTM   : long 1 10%-OTM call        (moneyness 1.05-1.15)
-  - 20% OTM   : long 1 20%-OTM call        (moneyness 1.15-1.25)
-  - Spread    : long 10% OTM call, short 20% OTM call (capped upside)
+Variants (moneyness = strike / TSLA close):
+  - ATM       : long ATM call              (moneyness 0.95-1.05)
+  - 10% OTM   : long 10%-OTM call          (moneyness 1.05-1.15)
+  - 20% OTM   : long 20%-OTM call          (moneyness 1.15-1.25)
+  - Spread    : long 10% OTM call, short 20% OTM call (hedge payoff capped
+                above the short strike)
 
-Risk metrics are printed to the console; figures saved to
-observations/strategies/convexity_protection/. Each variant's equity curve
-is saved to results/convexity_protection/equity_{atm,otm10,otm20,spread}.csv.
+Risk metrics are printed and captured to
+observations/strategies/convexity_protection/results.txt, next to the equity
+figure, which overlays Strategy 1's buy & hold curve read from
+results/double_short/equity.csv (run double_short.py first). Each variant's
+equity curve is saved to
+results/convexity_protection/equity_{atm,otm10,otm20,spread}.csv, which
+compare_all.py reads.
 """
 import sys
 from pathlib import Path
