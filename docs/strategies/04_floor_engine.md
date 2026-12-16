@@ -46,8 +46,8 @@ one-parameter risk dial x = l = d = g gives bound 2x/(1+x).
 **Favorability gate.** Deploy only if (C + K_c - S0 - P_p)/S0 <= q. A
 tranche breaks even only if TSLL falls by more than its net floor cost, so
 the gate refuses to pay more than 15 cents per dollar protected. Parking
-never hurts the floor. Ablation: removing the gate cut CAGR from 14.0% to
-4.9%.
+never hurts the floor. Ablation (call-only engine): removing the gate cut
+CAGR from 14.0% to 4.9%.
 
 **Collar.** Selling the rich TSLL crash insurance (median ~10% of spot for
 10-30% OTM, 93% same-expiry pairing with call anchors) cuts the net floor
@@ -75,7 +75,7 @@ theorems because B is measured.
 
 Verification: zero leak-adjusted floor violations across every full-period
 variant, both holdout halves per variant, and all seven risk-dial
-configurations (960 days each). Realized drawdowns used 75 to 96 percent of
+configurations (960 days each). Realized drawdowns used 65 to 95 percent of
 their guaranteed envelopes, so the bound is informative, not vacuous.
 
 Key qualitative findings: the ranking flips under realized borrow (the
@@ -98,12 +98,13 @@ column is one 3.8-year history.
 ## Code and reproduction
 
 - Production package: `scripts/strategies/floor_engine/` (`config`, `data`,
-  `selection`, `marks`, `portfolio_engine`, `stats`, `verify`, `plots`,
-  `reproduce_results`)
+  `selection`, `marks`, `portfolio_engine`, `stats`, `verify`, `diagnostics`,
+  `published`, `plots`, `reproduce_results`)
 - Reproduce everything: `venv/bin/python3 scripts/strategies/floor_engine/reproduce_results.py`
   (writes figures to `observations/strategies/final/`, tables and equity
-  CSVs to `results/floor_engine/`, and fails loudly if any guarantee or the
-  static-hybrid reproduction check does not hold)
+  CSVs to `results/floor_engine/`, and fails loudly if any guarantee does
+  not hold or any engine number printed in the report, as listed in
+  `published.py`, is not reproduced)
 - Research record: `scripts/utils/sandbox/prod_experiments/final_guaranteed_floor_project.ipynb` and
   the sandbox notebooks alongside it
 - Write-up: `latex/tsla_tsll_hedging_report.tex`

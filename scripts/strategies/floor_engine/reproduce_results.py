@@ -6,13 +6,16 @@ Usage (from the project root):
 
 Outputs:
     observations/strategies/final/*.png    figures (mirrored to latex/figures/)
-    results/floor_engine/*.csv             equity curves and result tables
+    results/floor_engine/*.csv             equity curves and result tables,
+                                           incl. diagnostics.csv
     console                                summary tables and verification
 
-This is the production port of scripts/utils/final_guaranteed_floor_project
-.ipynb; numbers must match that notebook exactly (the static hybrid must
-reproduce +19.42% CAGR / -19.70% MaxDD, and every variant must verify with
-zero leak-adjusted floor violations).
+This is the production port of the research notebook
+scripts/utils/sandbox/prod_experiments/final_guaranteed_floor_project.ipynb
+(local archive). The run aborts if any guarantee fails (a leak-adjusted
+floor violation or a bound breach in any variant) or if any engine number
+printed in latex/tsla_tsll_hedging_report.tex is not reproduced
+(published.py lists them all).
 """
 import sys
 from pathlib import Path
@@ -22,11 +25,13 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from config import (LOSS_BUDGET, DD_LIMIT, GAIN_TRIGGER, COST_GATE,            # noqa: E402
-                    RISK_DIAL_LADDER, master_bound, dial_bound)
+                    RISK_DIAL_LADDER, R_RF, master_bound, dial_bound)
 from data import load_market_data, load_lineage_extras                          # noqa: E402
 from portfolio_engine import simulate                                                     # noqa: E402
 from stats import quick_stats, naked_short_equity, static_hybrid_equity         # noqa: E402
 from verify import verify, print_report                                         # noqa: E402
+from diagnostics import run_diagnostics                                         # noqa: E402
+from published import PUBLISHED, check_published                                # noqa: E402
 import plots                                                                    # noqa: E402
 
 ROOT    = Path(__file__).resolve().parents[3]
@@ -130,10 +135,16 @@ def main() -> None:
     print("=== Strategy lineage (frictionless) ===")
     print(lineage.round(4).to_string(), "\n")
     lineage.to_csv(RES_DIR / "lineage.csv")
-    static_stats = quick_stats(eq_static, "static")
-    if abs(static_stats["CAGR"] - 0.1942) > 0.002:
-        raise SystemExit("REPRODUCTION FAILED: static hybrid CAGR "
-                         f"{static_stats['CAGR']:.2%} != published +19.42%.")
+
+    # ---- Diagnostics quoted in the report ----
+    print("Running: diagnostics (gate ablation, put liquidity, borrow drag) ...")
+    diag = run_diagnostics(md, runs)
+    diag_df = pd.DataFrame({"metric": list(diag), "value": list(diag.values())})
+    diag_df["published"] = [PUBLISHED.get(f"diagnostics|{m}|value", (None,))[0]
+                            for m in diag_df["metric"]]
+    print("=== Diagnostics ===")
+    print(diag_df.to_string(index=False), "\n")
+    diag_df.to_csv(RES_DIR / "diagnostics.csv", index=False)
 
     # ---- Figures ----
     plots.plot_equity_floor_deployment(runs["Collar (frictionless)"],
@@ -144,7 +155,29 @@ def main() -> None:
                        runs["Call-only (frictionless)"].equity,
                        runs["Collar (frictionless)"].equity)
     print(f"Figures -> observations/strategies/final/  |  tables -> {RES_DIR}")
-    print("All guarantees verified; reproduction checks passed.")
+
+    # ---- Every engine number printed in the report must be reproduced ----
+    computed = {}
+    for table, df in [("summary", summary), ("lineage", lineage),
+                      ("holdout", hold), ("risk_dial", dial)]:
+        for row, vals in df.iterrows():
+            for col, v in vals.items():
+                computed[f"{table}|{row}|{col}"] = v
+    for v in checks:
+        for col, val in v.items():
+            computed[f"verification|{v['label']}|{col}"] = val
+    computed["holdout|split|date"] = str(split.date())
+    used = (dial["MaxDD"].abs() / dial["Bound"])
+    computed["risk_dial|envelope_used|min"] = float(used.min())
+    computed["risk_dial|envelope_used|max"] = float(used.max())
+    computed["risk_dial|2%|excess_over_risk_free"] = float(dial.loc["2%", "CAGR"]) - R_RF
+    for m, val in diag.items():
+        computed[f"diagnostics|{m}|value"] = val
+    bad = check_published(computed)
+    if bad:
+        raise SystemExit("REPRODUCTION FAILED: report numbers not reproduced:\n  "
+                         + "\n  ".join(bad))
+    print(f"All guarantees verified; all {len(PUBLISHED)} published report numbers reproduced.")
 
 
 if __name__ == "__main__":

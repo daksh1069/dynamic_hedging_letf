@@ -14,7 +14,7 @@ tradeable:
   marked call leg. Since K_c >= K_p, this ceiling provably never falls below
   put intrinsic, so the band is always well defined.
 
-The continuous per-tranche floor (engine.py) is a theorem only under these
+The continuous per-tranche floor (portfolio_engine.py) is a theorem only under these
 bands; without the put-side ceiling, stale quotes create phantom floor
 violations that are data artifacts, not economic losses.
 """

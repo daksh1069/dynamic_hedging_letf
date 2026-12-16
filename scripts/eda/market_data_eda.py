@@ -9,6 +9,8 @@ Covers:
   - Drawdown analysis for long and (unhedged) short LETF positions
 
 Tables are printed to the console; figures are saved to observations/eda/.
+The three figures used by the report are also written to latex/figures/
+(when that directory exists) under the names the report includes.
 """
 from pathlib import Path
 
@@ -24,6 +26,15 @@ from capture import capture_stdout
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "observations" / "eda"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
+LATEX_FIG = ROOT / "latex" / "figures"
+
+
+def save_figure(fig, name: str, latex_name: str = None) -> None:
+    """Save to observations/eda/ and, for report figures, mirror to latex/figures/."""
+    fig.savefig(OUT_DIR / name, dpi=150)
+    if latex_name and LATEX_FIG.exists():
+        fig.savefig(LATEX_FIG / latex_name, dpi=150)
+    plt.close(fig)
 
 
 def to_returns(df: pd.DataFrame, col: str) -> pd.Series:
@@ -123,8 +134,7 @@ def main():
     ax.set_ylabel("Beta")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(OUT_DIR / "rolling_realized_leverage.png", dpi=150)
-    plt.close(fig)
+    save_figure(fig, "rolling_realized_leverage.png", "eda_rolling_leverage.png")
 
     # ── Volatility decay: actual vs naive 2x ────────────────────────────
     print("\n" + "=" * 78)
@@ -143,8 +153,7 @@ def main():
         ax.set_title(f"{name}: Actual vs Naive 2x TSLA (rebased)")
         ax.set_ylabel("Cumulative growth of $1")
     fig.tight_layout()
-    fig.savefig(OUT_DIR / "decay_actual_vs_naive2x.png", dpi=150)
-    plt.close(fig)
+    save_figure(fig, "decay_actual_vs_naive2x.png", "eda_decay.png")
 
     # ── Drawdowns: long underlying vs short LETF (unhedged) ─────────────
     print("\n" + "=" * 78)
@@ -169,8 +178,7 @@ def main():
     ax.set_ylabel("Drawdown")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(OUT_DIR / "short_letf_drawdown.png", dpi=150)
-    plt.close(fig)
+    save_figure(fig, "short_letf_drawdown.png", "eda_short_drawdown.png")
 
     # ── Rebased price chart since TSLT inception ────────────────────────
     common_start = tslt["Date"].min()
@@ -187,8 +195,7 @@ def main():
     ax.set_title(f"Rebased Price (=100) Since TSLT Inception ({common_start.date()})")
     ax.set_ylabel("Index level")
     fig.tight_layout()
-    fig.savefig(OUT_DIR / "rebased_prices_since_tslt_inception.png", dpi=150)
-    plt.close(fig)
+    save_figure(fig, "rebased_prices_since_tslt_inception.png")
 
     print(f"\nFigures saved to {OUT_DIR}/")
 

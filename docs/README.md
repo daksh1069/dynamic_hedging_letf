@@ -10,14 +10,15 @@ results were, including the strategies that failed and why.
 | Doc | Strategy | Status |
 |---|---|---|
 | [01_naked_short.md](strategies/01_naked_short.md) | Naked short TSLL (Double-Short baseline) | Benchmark, catastrophic drawdown |
-| [02_delta_arbitrage.md](strategies/02_delta_arbitrage.md) | Delta-Adjusted Arbitrage (long TSLA vs short TSLL) | Rejected: look-ahead bias and cost fragility |
+| [02_delta_arbitrage.md](strategies/02_delta_arbitrage.md) | Delta-Adjusted Arbitrage (long TSLA vs short TSLL) | Rejected: edge does not survive financing costs |
 | [03_convexity_protection.md](strategies/03_convexity_protection.md) | Convexity Protection: static guaranteed floor (share-matched hybrid) | Best static approach; extended by the floor engine |
 | [04_floor_engine.md](strategies/04_floor_engine.md) | Drawdown-Constrained Convexity Protection (final) | Final deliverable |
 
 ## Results
 
 [results.md](results.md) is the master results index: every published number,
-the file that produced it, and the command that reproduces it.
+the file that produced it, the command that reproduces it, and the full
+sequence that regenerates every number and figure in the report.
 
 ## Where things live
 
@@ -30,7 +31,8 @@ the file that produced it, and the command that reproduces it.
   engine's own notebooks live in `sandbox/prod_experiments/`, kept local and
   gitignored; the production package reproduces every published number)
 - Figures: `observations/` by topic; result tables/CSVs: `results/`
-- Report: `latex/tsla_tsll_hedging_report.tex` (complete, self-contained:
-  literature review, all four strategies, and the engine). An earlier main
-  report is maintained on Overleaf; only its build artifacts are in the repo.
+- Report: `latex/tsla_tsll_hedging_report.tex` and its figures in
+  `latex/figures/` (complete, self-contained: literature review, all four
+  strategies, and the engine). An earlier main report is maintained on
+  Overleaf and on the `report-az-decomposition` branch.
 - Data pipeline and schemas: repository `README.md`, Sections 6 and 7

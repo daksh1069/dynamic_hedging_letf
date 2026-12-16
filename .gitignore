@@ -4,6 +4,12 @@ __pycache__/
 *.pyc
 .DS_Store
 .claude/
-latex/
+# LaTeX build artifacts (report source and figures are tracked)
+latex/*.aux
+latex/*.log
+latex/*.out
+latex/*.bbl
+latex/*.blg
+latex/*.pdf
 .ipynb_checkpoints/
 scripts/utils/sandbox/prod_experiments/

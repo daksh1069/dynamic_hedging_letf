@@ -41,5 +41,7 @@ drawdown-constrained engine (doc 04) extends.
   `results/static_guaranteed_floor/equity.csv`. Core simulation:
   `scripts/strategies/floor_engine/stats.py` (`static_hybrid_equity`).
 
-Related: the earlier fixed-premium-spend Cost-Benefit Analysis
-(`scripts/backtest/cba_backtest.py`) is indexed in `docs/results.md`.
+Related: the earlier fixed-premium-spend Cost-Benefit Analysis (the report's
+cost-benefit table) is reproduced by
+`venv/bin/python3 scripts/backtest/cba_backtest.py --fixed-spend` and indexed
+in `docs/results.md`.

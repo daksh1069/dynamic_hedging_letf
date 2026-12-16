@@ -23,9 +23,9 @@ Strategy B: n = (1×cum_tsll)/(Δ_tsll×100×tsll_spot)  [direct TSLL delta hedg
   B-10% OTM  0.140931  0.313211  0.578428 -0.324163  0.434754       2.5566      0.011     48.3%        15
   A-20% OTM -0.226404  0.608396 -0.126050 -0.742461 -0.304937       3.3723     -0.408        --        --
   B-20% OTM  0.109496  0.408704  0.460812 -0.352287  0.310815       2.4129     -0.038     29.5%        31
-    Ens-ATM  0.162861  0.355813  0.603190 -0.308499  0.527914       2.9217      0.039    100.0%         0
-Ens-10% OTM  0.183929  0.322242  0.686492 -0.235405  0.781332       2.5168      0.077    100.0%         0
-Ens-20% OTM  0.066908  0.427194  0.364788 -0.404482  0.165415       3.7036     -0.069     88.0%         3
+    Ens-ATM  0.162879  0.354111  0.604714 -0.308482  0.528001       2.8937      0.039    100.0%         0
+Ens-10% OTM  0.204761  0.319415  0.745241 -0.244532  0.837361       2.5285      0.108    100.0%         0
+Ens-20% OTM  0.010032  0.544130  0.291840 -0.460846  0.021768       3.7219     -0.127     88.0%         3
 
 Strategy B — TSLL call fill detail:
          ATM: 15/32 fills (46.9%)  |  17 miss days
@@ -35,7 +35,7 @@ Strategy B — TSLL call fill detail:
 Ensemble — pick selection:
          ATM: TSLA 2/14 (14%)  TSLL 12/14 (86%)  |  0 miss days
      10% OTM: TSLA 2/14 (14%)  TSLL 12/14 (86%)  |  0 miss days
-     20% OTM: TSLA 12/22 (55%)  TSLL 10/22 (45%)  |  3 miss days
+     20% OTM: TSLA 10/22 (45%)  TSLL 12/22 (55%)  |  3 miss days
 
 Figures  → /Users/dakshkumar/NCSU/Summer Session 1 2026/FIM 675/dynamic_hedging_project/observations/strategies/cba/
 Equity CSVs → /Users/dakshkumar/NCSU/Summer Session 1 2026/FIM 675/dynamic_hedging_project/results/cba/

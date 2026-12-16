@@ -1,0 +1,30 @@
+==============================================================================
+SUMMARY STATISTICS (daily returns)
+==============================================================================
+Ticker    N      Start        End  Mean Daily Ret  Daily Vol  Ann. Vol       Min      Max     Skew  Kurtosis
+  TSLA 1570 2020-06-02 2026-06-08        0.001943    0.03803  0.603702 -0.210628 0.226900 0.307858  3.393469
+  TSLT  687 2023-10-20 2026-06-08        0.002482    0.07231  1.147878 -0.305003 0.452099 0.669069  5.367905
+  TSLL  962 2022-08-10 2026-06-10        0.001517    0.06742  1.070259 -0.307692 0.452135 0.613843  5.262465
+
+==============================================================================
+TRACKING PERFORMANCE vs TSLA (full sample, daily returns)
+==============================================================================
+TSLT vs TSLA: n=687  beta=1.992  alpha=-0.00061  corr=0.9996
+TSLL vs TSLA: n=960  beta=1.807  alpha=-0.00025  corr=0.9910
+
+==============================================================================
+VOLATILITY DECAY: actual cumulative return vs. naive 2x TSLA
+==============================================================================
+TSLT: CAGR actual=-2.20%  naive 2x=+14.43%  underlying=+26.52%  decay (actual - naive 2x)=-16.63%/yr  final ratio=0.661
+TSLL: CAGR actual=-13.49%  naive 2x=-13.80%  underlying=+10.06%  decay (actual - naive 2x)=+0.31%/yr  final ratio=1.014
+
+==============================================================================
+MAX DRAWDOWN
+==============================================================================
+TSLA  (long)        : -73.63%
+TSLT  (long)        : -83.16%
+TSLL  (long)        : -83.09%
+TSLT  (short, naked): -141.63%
+TSLL  (short, naked): -81.07%
+
+Figures saved to /Users/dakshkumar/NCSU/Summer Session 1 2026/FIM 675/dynamic_hedging_project/observations/eda/

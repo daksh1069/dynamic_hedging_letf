@@ -17,25 +17,44 @@ leg shields against the rally that would blow up a naked short.
 
 ## Headline result, and why it is rejected
 
-On paper the dynamic variant was the best number in the project: CAGR 15.5%,
-annualized volatility 5.4%, Sharpe 2.69, maximum drawdown -10.0%, Calmar 1.54
-on the common window. Two findings invalidated it as a deliverable:
+Before financing costs the dynamic variant was the best number in the
+project: CAGR 15.5%, annualized volatility 5.4%, Sharpe 2.69, maximum drawdown
+-10.0%, Calmar 1.54 on the common window.
 
-1. Look-ahead bias (main report, Section 10). The realized-beta hedge ratio,
-   even lagged one day, embeds information about the return-generating window
-   that a live trader would not have exploited the same way; correcting the
-   estimation windows materially degrades the strategy, and the headline
-   backtest overstates achievable performance. The main report's Remediation
-   Attempts (Section 9) document the correction attempts and their failure.
-2. Cost fragility. The edge requires rebalancing roughly 2.8x gross notional
-   daily at near-zero cost while TSLL is frequently hard to borrow; realistic
-   borrow and margin costs consume much of the edge.
+The hedge ratio is not the problem. h_t uses trailing returns lagged one day,
+and `scripts/utils/sandbox/baseline_strategies_sandbox.ipynb` re-derives it a
+second way (lagging the returns before estimating) and asserts the two agree
+exactly (max absolute difference 0), so it uses no same-day or future data.
 
-Consequence for later work: this project treats delta-arbitrage style hedge
-ratios as out of bounds, and the final engine (doc 04) was built model-free,
-with no estimated hedge ratios anywhere. The strategy is retained in the
-repository as the historical record and as the motivating cautionary example
-for the pre-registration discipline used later.
+The edge does not survive financing. The position carries about 2.8x gross
+notional (short $1 TSLL, long ~$1.79 TSLA on average) rebalanced daily, so each
+point of annual financing cost on gross notional removes close to three points
+of return (`observations/strategies/delta_arb/results.txt`):
+
+| Financing | CAGR | Sharpe | Max DD |
+|---|---|---|---|
+| None (headline) | +15.5% | 2.69 | -10.0% |
+| Flat 3%/yr on gross notional | +6.3% | 1.15 | -10.2% |
+| Flat 6%/yr | -2.2% | -0.39 | -12.8% |
+| Flat 10%/yr | -12.5% | -2.44 | -38.0% |
+| TSLL borrow series (short leg) + 6.5% margin (long TSLA leg) | -0.9% | -0.13 | -10.3% |
+
+The hedge still removes most of the naked short's risk, but the decay it
+isolates is smaller than the cost of carrying the position, and TSLL is most
+expensive to borrow in the volatile regimes where its decay is largest.
+
+Consequence for later work: the final engine (doc 04) charges borrow inside
+the simulation, so its sizing and settlement decisions see the cost, and
+reports realized returns alongside frictionless ones; it is also model-free,
+with every risk statement derived and registered before the data run. The
+strategy is retained as the historical record.
+
+Correction note (December 2026): an earlier version of this document and of
+the report attributed the rejection to look-ahead bias. The project's
+look-ahead finding (the earlier main report, Section 10, on the
+`report-az-decomposition` branch) concerned the convexity-hedge grid search,
+which chose its roll schedule on the full sample, not this hedge ratio; that
+report describes the one-day lag here as a safeguard against look-ahead.
 
 ## Code and reproduction
 

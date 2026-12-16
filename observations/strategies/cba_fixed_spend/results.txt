@@ -1,0 +1,25 @@
+==================================================================================
+COST-BENEFIT ANALYSIS: Short TSLL + Long Call Hedge  [FIXED 2% SPEND PER ROLL]
+Window : 2022-08-12 → 2026-06-10  (3.8 years)
+Params : DTE 0–180d, roll @ 14d  |  Target DTE 60d  |  spend 2% of the fixed $1 notional per roll
+Sizing : n = spend / (premium × 100)  [A: TSLA calls, B: TSLL calls]
+==================================================================================
+  Simulating A-ATM ...
+  Simulating B-ATM ...
+  Simulating A-10% OTM ...
+  Simulating B-10% OTM ...
+  Simulating A-20% OTM ...
+  Simulating B-20% OTM ...
+
+ Strategy     CAGR  Ann. Vol   Sharpe    Max DD   Calmar Hedge Cost $ Hedge Eff. Fill Rate Miss Days
+Benchmark 0.133416  0.671640 0.496592 -0.796359 0.167533           --         --        --        --
+    A-ATM 0.139901  0.571475 0.500264 -0.742417 0.188440         0.56      0.044    100.0%         0
+    B-ATM 0.142632  0.527244 0.507790 -0.711990 0.200329         0.56      0.063     57.1%        21
+A-10% OTM 0.157414  0.493879 0.535370 -0.684891 0.229839         0.56      0.164    100.0%         0
+B-10% OTM 0.147974  0.479985 0.522886 -0.666841 0.221904         0.52      0.107     63.4%        15
+A-20% OTM 0.174150  0.428951 0.585198 -0.612398 0.284373         0.72      0.217     80.0%         9
+B-20% OTM 0.157950  0.452453 0.547498 -0.640818 0.246483          0.5      0.188     42.4%        34
+
+Figures  → /Users/dakshkumar/NCSU/Summer Session 1 2026/FIM 675/dynamic_hedging_project/observations/strategies/cba_fixed_spend/
+Equity CSVs → /Users/dakshkumar/NCSU/Summer Session 1 2026/FIM 675/dynamic_hedging_project/results/cba_fixed_spend/
+Reproduction check passed (matches the report's fixed-spend CBA table).

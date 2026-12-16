@@ -6,18 +6,26 @@ Compares two hedging variants against an unhedged baseline:
   Strategy A: short TSLL + long TSLA call (call on the underlying)
   Strategy B: short TSLL + long TSLL call (call on the LETF itself)
 
-Parameters:
+Parameters (both modes):
   - Analysis window : 2022-08-12 → 2026-06-10 (limited by TSLL options history)
   - DTE filter      : 0 < dte ≤ 180; roll when held DTE drops below 14
   - Moneyness       : ATM (0.95-1.05), 10% OTM (1.05-1.15), 20% OTM (1.15-1.25)
-  - Hedge spend     : 2% of $1 short notional per roll (HEDGE_PCT)
-  - Target DTE      : ≈60 days (pick contract closest to this in the bucket)
+
+Two sizing modes:
+  - Default, delta-neutral: the call is sized so its dollar delta offsets the
+    short TSLL's (target DTE 180), plus the cheapest-of-TSLA-vs-TSLL Ensemble.
+      venv/bin/python3 scripts/backtest/cba_backtest.py
+      Figures → observations/strategies/cba/   Results → results/cba/equity_*.csv
+  - Fixed spend (--fixed-spend): spend FIXED_SPEND_PCT = 2% of the fixed $1
+    short notional on each roll (target DTE 60). This is the fixed-spend
+    cost-benefit table of the report (latex/tsla_tsll_hedging_report.tex,
+    Table "tab:cba"); the run asserts it reproduces the published numbers.
+      venv/bin/python3 scripts/backtest/cba_backtest.py --fixed-spend
+      Figures → observations/strategies/cba_fixed_spend/
+      Results → results/cba_fixed_spend/equity_*.csv
 
 TSLL options are sparse (median ~49 contracts/day vs ~373 for TSLA).
-Strategy B tracks fill rate and miss days as first-class CBA outputs.
-
-Figures → observations/strategies/cba/
-Results → results/cba/equity_*.csv
+Fill rate and miss days are first-class CBA outputs.
 """
 import sys
 from pathlib import Path
@@ -53,17 +61,32 @@ VOL_WINDOW  = 21    # days for realised-vol used in BS delta
 
 BUCKETS = ["ATM", "10% OTM", "20% OTM"]
 
+# Fixed-spend mode (--fixed-spend): the report's cost-benefit table
+FIXED_SPEND_PCT        = 0.02   # premium spent per roll, fraction of the fixed $1 notional
+FIXED_SPEND_TARGET_DTE = 60
+FIXED_OUT_DIR     = ROOT / "observations" / "strategies" / "cba_fixed_spend"
+FIXED_RESULTS_DIR = ROOT / "results" / "cba_fixed_spend"
+# Published in the report (CAGR, ann. vol, MaxDD to 0.1%; fill rate to 1%)
+PUBLISHED_FIXED_SPEND = {
+    "A-ATM":     {"CAGR": 0.140, "Ann. Vol": 0.571, "Max DD": -0.742, "fill": 1.00},
+    "A-20% OTM": {"CAGR": 0.174, "Ann. Vol": 0.429, "Max DD": -0.612, "fill": 0.80},
+    "B-20% OTM": {"CAGR": 0.158, "Ann. Vol": 0.452, "Max DD": -0.641, "fill": 0.42},
+}
+
 
 def simulate(returns, calls, calls_spot, price_lookup, moneyness_bucket,
-             sigma_series, leverage_factor):
-    """Short $1 TSLL (buy & hold) + delta-neutral call, rolled on DTE trigger.
+             sigma_series, leverage_factor, sizing="delta_neutral",
+             target_dte=TARGET_DTE):
+    """Short $1 TSLL (buy & hold) + long call, rolled on DTE trigger.
 
     `calls_spot` is the underlying spot (TSLA for Strategy A, TSLL for B).
     `sigma_series` is the rolling realised vol of that underlying.
     `leverage_factor` is the dollar-delta of the short TSLL per unit of the
     call's underlying (2.0 for TSLA calls, 1.0 for TSLL calls).
 
-    Sizing: n = (leverage_factor × cum_tsll) / (Δ_call × 100 × calls_spot).
+    Sizing:
+      "delta_neutral" (default): n = (leverage_factor × cum_tsll) / (Δ_call × 100 × calls_spot)
+      "fixed_spend":             n = FIXED_SPEND_PCT × 1.0 / (premium × 100)
     Returns (equity, stats).
     """
     cum_tsll = (1 + returns["TSLL"]).cumprod()
@@ -102,16 +125,19 @@ def simulate(returns, calls, calls_spot, price_lookup, moneyness_bucket,
 
             stats["roll_attempts"] += 1
             row = select_contract(calls, calls_spot, d, moneyness_bucket,
-                                  TARGET_DTE, max_dte=MAX_DTE)
+                                  target_dte, max_dte=MAX_DTE)
             if row is not None:
                 entry = float(row["px_last"])
-                S = float(calls_spot.loc[d])
-                sigma = float(sigma_series.loc[d]) if d in sigma_series.index else 0.5
-                T = (row["expiry"] - d).days / 365.25
-                delta = bs_delta(S, float(row["strike"]), T, R_RF, sigma)
+                if sizing == "fixed_spend":
+                    n = FIXED_SPEND_PCT * 1.0 / (entry * 100)
+                else:
+                    S = float(calls_spot.loc[d])
+                    sigma = float(sigma_series.loc[d]) if d in sigma_series.index else 0.5
+                    T = (row["expiry"] - d).days / 365.25
+                    delta = bs_delta(S, float(row["strike"]), T, R_RF, sigma)
 
-                short_delta = leverage_factor * float(cum_tsll.loc[d])
-                n = short_delta / (delta * 100 * S)
+                    short_delta = leverage_factor * float(cum_tsll.loc[d])
+                    n = short_delta / (delta * 100 * S)
 
                 position = {
                     "raw_id": row["raw_id"],
@@ -559,8 +585,9 @@ def make_fill_rate_figure(fill_stats_b, out_dir):
     plt.close(fig)
 
 
-def main():
-    # ── Load spot & LETF returns ─────────────────────────────────────────
+def load_inputs() -> dict:
+    """Returns, spot, option chains, price lookups and realised-vol series
+    shared by both sizing modes."""
     tsll_df = load_tsll()
     r_tsll = tsll_df.set_index("Date")["Close"].pct_change().dropna()
     r_tsll = r_tsll[(r_tsll.index >= START) & (r_tsll.index <= END)]
@@ -592,6 +619,24 @@ def main():
     cum = (1 + returns["TSLL"]).cumprod()
     bench_raw = 2.0 - cum
     bench_eq = bench_raw / bench_raw.iloc[0]
+
+    return dict(returns=returns, n_years=n_years,
+                tsla_spot=tsla_spot, tsll_spot=tsll_spot,
+                tsla_calls=tsla_calls, tsll_calls=tsll_calls,
+                tsla_lookup=tsla_lookup, tsll_lookup=tsll_lookup,
+                tsla_vol_lookup=tsla_vol_lookup, tsll_vol_lookup=tsll_vol_lookup,
+                tsla_sigma=tsla_sigma, tsll_sigma=tsll_sigma, bench_eq=bench_eq)
+
+
+def main():
+    inp = load_inputs()
+    returns, n_years = inp["returns"], inp["n_years"]
+    tsla_spot, tsll_spot = inp["tsla_spot"], inp["tsll_spot"]
+    tsla_calls, tsll_calls = inp["tsla_calls"], inp["tsll_calls"]
+    tsla_lookup, tsll_lookup = inp["tsla_lookup"], inp["tsll_lookup"]
+    tsla_vol_lookup, tsll_vol_lookup = inp["tsla_vol_lookup"], inp["tsll_vol_lookup"]
+    tsla_sigma, tsll_sigma = inp["tsla_sigma"], inp["tsll_sigma"]
+    bench_eq = inp["bench_eq"]
     bench_cagr = metric_cagr(bench_eq)
 
     print("=" * 82)
@@ -673,6 +718,72 @@ def main():
     print(f"Equity CSVs → {RESULTS_DIR}/")
 
 
+def main_fixed_spend():
+    """Fixed-spend CBA: FIXED_SPEND_PCT of the fixed $1 notional per roll,
+    target DTE 60, TSLA (A) and TSLL (B) calls in every bucket. Reproduces
+    the report's cost-benefit table and aborts on any mismatch."""
+    FIXED_OUT_DIR.mkdir(parents=True, exist_ok=True)
+    FIXED_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    inp = load_inputs()
+    returns, n_years, bench_eq = inp["returns"], inp["n_years"], inp["bench_eq"]
+    bench_cagr = metric_cagr(bench_eq)
+
+    print("=" * 82)
+    print("COST-BENEFIT ANALYSIS: Short TSLL + Long Call Hedge  [FIXED 2% SPEND PER ROLL]")
+    print(f"Window : {START.date()} → {END.date()}  ({n_years:.1f} years)")
+    print(f"Params : DTE 0–{MAX_DTE}d, roll @ {ROLL_DTE}d  |  Target DTE {FIXED_SPEND_TARGET_DTE}d  |  "
+          f"spend {FIXED_SPEND_PCT:.0%} of the fixed $1 notional per roll")
+    print("Sizing : n = spend / (premium × 100)  [A: TSLA calls, B: TSLL calls]")
+    print("=" * 82)
+
+    curves = {"Benchmark": bench_eq}
+    rows = [build_row("Benchmark", bench_eq, None, bench_cagr, n_years, show_fill=False)]
+    fills = {}
+    for bucket in BUCKETS:
+        for leg, calls, spot, lut, sigma in [
+                ("A", inp["tsla_calls"], inp["tsla_spot"], inp["tsla_lookup"], inp["tsla_sigma"]),
+                ("B", inp["tsll_calls"], inp["tsll_spot"], inp["tsll_lookup"], inp["tsll_sigma"])]:
+            name = f"{leg}-{bucket}"
+            print(f"  Simulating {name} ...", flush=True)
+            eq, st = simulate(returns, calls, spot, lut, bucket, sigma,
+                              leverage_factor=TSLL_LEVER if leg == "A" else 1.0,
+                              sizing="fixed_spend", target_dte=FIXED_SPEND_TARGET_DTE)
+            eq = eq / eq.iloc[0]
+            curves[name] = eq
+            rows.append(build_row(name, eq, st, bench_cagr, n_years, show_fill=True))
+            fills[name] = st["fills"] / st["roll_attempts"] if st["roll_attempts"] else 0.0
+
+    print()
+    metrics_df = pd.DataFrame(rows)
+    print(metrics_df.to_string(index=False))
+
+    make_equity_figure(curves, FIXED_OUT_DIR)
+    make_drawdown_figure(curves, FIXED_OUT_DIR)
+    for name, equity in curves.items():
+        slug = name.lower().replace(" ", "_").replace("%", "pct")
+        equity.rename("equity").to_csv(FIXED_RESULTS_DIR / f"equity_{slug}.csv")
+    print(f"\nFigures  → {FIXED_OUT_DIR}/")
+    print(f"Equity CSVs → {FIXED_RESULTS_DIR}/")
+
+    # Reproduction check against the report's published table
+    bad = []
+    by_name = metrics_df.set_index("Strategy")
+    for name, pub in PUBLISHED_FIXED_SPEND.items():
+        got = {k: float(by_name.loc[name, k]) for k in ("CAGR", "Ann. Vol", "Max DD")}
+        got["fill"] = fills[name]
+        for k, v in pub.items():
+            tol = 0.005 if k == "fill" else 0.0005
+            if abs(got[k] - v) > tol:
+                bad.append(f"{name} {k}: got {got[k]:.4f}, published {v:.3f}")
+    if bad:
+        raise SystemExit("REPRODUCTION FAILED (fixed-spend CBA):\n  " + "\n  ".join(bad))
+    print("Reproduction check passed (matches the report's fixed-spend CBA table).")
+
+
 if __name__ == "__main__":
-    with capture_stdout(OUT_DIR / "results.txt"):
-        main()
+    if "--fixed-spend" in sys.argv[1:]:
+        with capture_stdout(FIXED_OUT_DIR / "results.txt"):
+            main_fixed_spend()
+    else:
+        with capture_stdout(OUT_DIR / "results.txt"):
+            main()

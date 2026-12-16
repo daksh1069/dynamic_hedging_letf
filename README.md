@@ -96,20 +96,19 @@ dynamic_hedging_project/
 |   |   |-- static_guaranteed_floor.py # Convexity Protection final static port (+19.42%)
 |   |   +-- floor_engine/              # PRODUCTION engine (drawdown-constrained convexity
 |   |       +-- reproduce_results.py   #   protection); reproduces every published result
-|   +-- utils/                         # research notebooks (see Section 8)
-|       |-- final_guaranteed_floor_project.ipynb   # <-- consolidated final result
-|       |-- continuous_capital_recycling_sandbox.ipynb
-|       |-- put_financed_floor_sandbox.ipynb
-|       +-- (earlier floor sandboxes)
+|   +-- utils/sandbox/                 # exploration notebooks (historical record)
+|       +-- prod_experiments/          # the engine's research notebooks (local archive,
+|                                      #   gitignored; see Section 8)
 |
 |-- observations/                  # -- figures/plots saved by scripts/ --
 |   |-- eda/
 |   +-- strategies/{cba, final, sandbox, ...}
 |
 |-- results/                        # -- backtest output CSVs --
-+-- latex/                          # -- project report --
-    +-- tsla_tsll_hedging_report.tex   # complete self-contained report (lit review,
-                                       #   all four strategies, the engine, results)
++-- latex/                          # -- project report (build artifacts gitignored) --
+    |-- tsla_tsll_hedging_report.tex   # complete self-contained report (lit review,
+    |                                  #   all four strategies, the engine, results)
+    +-- figures/                       # report figures, written by the scripts above
 ```
 
 ### Conventions for `scripts/`, `observations/`, and `results/`
@@ -163,6 +162,9 @@ venv/bin/python3 scripts/eda/market_data_eda.py
 venv/bin/python3 scripts/strategies/floor_engine/reproduce_results.py
 
 ```
+
+To regenerate every number and figure in the report and rebuild the PDF, run
+the sequence in [docs/results.md](docs/results.md#reproducing-the-report).
 
 The research notebooks behind the engine are archived locally in
 `scripts/utils/sandbox/prod_experiments/` (gitignored; the production package
@@ -239,10 +241,11 @@ daily securities-finance data.
 
 ## 8. Guaranteed-Floor Engine (Final Result)
 
-The research notebooks in `scripts/utils/` develop, in sequence, a portfolio hedging
-engine whose maximum drawdown is capped by a closed-form bound rather than an observed
-backtest number. The consolidated, self-contained version is
-`final_guaranteed_floor_project.ipynb`; the full write-up is
+The research notebooks (archived locally in `scripts/utils/sandbox/prod_experiments/`)
+develop, in sequence, a portfolio hedging engine whose maximum drawdown is capped by a
+closed-form bound rather than an observed backtest number. The consolidated version is
+`final_guaranteed_floor_project.ipynb`; the production package
+`scripts/strategies/floor_engine/` reproduces it, and the full write-up is
 `latex/tsla_tsll_hedging_report.tex`.
 
 **Construction.** Each tranche shorts TSLL, buys a long ATM TSLL call, and optionally
@@ -274,7 +277,7 @@ guaranteed bound 15.0%):
 | Collar with borrow (realized) | +10.41% | 0.680 | -15.21% | 0.684 |
 | Call-only, frictionless | +14.00% | 0.841 | -11.29% | 1.240 |
 | Call-only with borrow (realized) | +13.42% | 0.706 | -15.44% | 0.869 |
-| Naked short TSLL (benchmark) | +13.30% | n/a | -79.60% | 0.167 |
+| Naked short TSLL (benchmark) | +11.93% | 0.469 | -74.20% | 0.161 |
 
 Across all configurations tested (four full-period variants, two holdout halves each, and
 seven risk-dial settings), the daily equity path produced zero violations of its
@@ -284,14 +287,17 @@ Figures in `observations/strategies/final/`.
 
 ## 9. Earlier Result: Cost-Benefit Analysis
 
-An exploratory CBA (`scripts/backtest/cba_backtest.py`) compared strategies over
-2022-08-12 to 2026-06-10 with a fixed 2% hedge spend per roll:
+An exploratory CBA (`scripts/backtest/cba_backtest.py --fixed-spend`) compared
+strategies over 2022-08-12 to 2026-06-10, spending a fixed 2% of the initial notional
+on each roll (60-day target expiry, rolled below 14 days). Fill rate is the share of
+roll dates with a qualifying contract; the benchmark here opens the short one day
+earlier than the engine's (see the report's CBA table):
 
 | Strategy | CAGR | Ann. Vol | Max DD | Fill Rate |
 |---|---|---|---|---|
 | Benchmark (naked short TSLL) | 13.3% | 67.2% | -79.6% | n/a |
-| A-ATM (TSLA call) | 14.0% | 57.1% | -74.2% | ~100% |
-| **A-20% OTM (TSLA call)** | **17.4%** | **42.9%** | **-61.2%** | **~100%** |
+| A-ATM (TSLA call) | 14.0% | 57.1% | -74.2% | 100% |
+| **A-20% OTM (TSLA call)** | **17.4%** | **42.9%** | **-61.2%** | **80%** |
 | B-20% OTM (TSLL call) | 15.8% | 45.2% | -64.1% | 42% |
 
 Key finding: TSLA calls dominate on a fixed-spend basis, while LETF-native (TSLL) hedges
