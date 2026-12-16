@@ -41,6 +41,7 @@ production package is the tracked source of record). Report:
 |---|---|---|
 | Naked short: -81.1% MaxDD (common window) | `scripts/strategies/double_short.py` | `observations/strategies/double_short/`, `results/double_short/equity.csv` |
 | Delta-arb: Sharpe 2.69 before financing; rejected, -0.9% CAGR with real borrow + margin | `scripts/strategies/delta_arb.py` | `observations/strategies/delta_arb/`, `results/delta_arb/equity.csv` |
+| Convexity protection, delta-neutral single-call variants (ATM, 10% OTM, 20% OTM, spread); curves feed the cross-strategy table | `scripts/strategies/convexity_protection.py` | `observations/strategies/convexity_protection/`, `results/convexity_protection/` |
 | Convexity CBA, fixed 2% spend (the report's table): A-20% OTM best (+17.4%, -61.2%); asserts the published table | `scripts/backtest/cba_backtest.py --fixed-spend` | `observations/strategies/cba_fixed_spend/`, `results/cba_fixed_spend/` |
 | Convexity CBA, delta-neutral sizing + TSLA/TSLL Ensemble (not in the report) | `scripts/backtest/cba_backtest.py` | `observations/strategies/cba/`, `results/cba/` |
 | EDA figures used by the report (leverage, decay, short drawdown) | `scripts/eda/market_data_eda.py` | `observations/eda/`, mirrored to `latex/figures/eda_*.png` |
@@ -51,13 +52,14 @@ production package is the tracked source of record). Report:
 ## Reproducing the report
 
 From the project root, in this order (naked short first: delta-arb and the
-comparison read its equity curve; the comparison also reads the committed
-Strategy 3 curves in `results/convexity_protection/`):
+comparison read its equity curve; the comparison also reads the Strategy 3
+curves that `convexity_protection.py` writes to `results/convexity_protection/`):
 
 ```bash
 venv/bin/python3 scripts/eda/market_data_eda.py
 venv/bin/python3 scripts/strategies/double_short.py
 venv/bin/python3 scripts/strategies/delta_arb.py
+venv/bin/python3 scripts/strategies/convexity_protection.py
 venv/bin/python3 scripts/strategies/compare_all.py
 venv/bin/python3 scripts/backtest/cba_backtest.py --fixed-spend
 venv/bin/python3 scripts/strategies/static_guaranteed_floor.py
